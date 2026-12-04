@@ -5,7 +5,8 @@ const key = meta.slug + ':workspace:v1'
 
 export function readState(): State | undefined {
   try {
-    const data = JSON.parse(localStorage.getItem(key) ?? 'null')
+    if (typeof localStorage === 'undefined') return undefined
+    const data = JSON.parse(localStorage.getItem(key) ?? 'null') as State | null
     if (!data || !Array.isArray(data.items) || !Array.isArray(data.runs) || !Array.isArray(data.handoffs)) return
     if (!['operator', 'reviewer', 'reader'].includes(data.role)) return
     return data

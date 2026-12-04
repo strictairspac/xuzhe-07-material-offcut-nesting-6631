@@ -1,12 +1,22 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { fields } from '../domain/records'
+import { defaultBanding } from '../domain/banding'
 import type { Item } from '../core/types'
 import FieldInput from './FieldInput.vue'
+import BandingEditor from './BandingEditor.vue'
 
 const props = defineProps<{ source: Item; onSave: (item: Item) => string; onRemove: (id: string) => string }>()
 const emit = defineEmits<{ close: [] }>()
-const item = ref({ ...props.source, values: { ...props.source.values } })
+// source 可能来自深度响应式 ref，不能直接 structuredClone 代理；封边数据为纯 JSON
+function cloneBanding(spec: Item['banding']) {
+  return spec ? (JSON.parse(JSON.stringify(spec)) as NonNullable<Item['banding']>) : undefined
+}
+const item = ref<Item>({
+  ...props.source,
+  values: { ...props.source.values },
+  banding: cloneBanding(props.source.banding),
+})
 const confirm = ref(false)
 const error = ref('')
 const dialog = ref<HTMLElement>()
@@ -20,6 +30,9 @@ function finish(message: string) {
   if (message) error.value = message
   else emit('close')
 }
+function addBanding() {
+  item.value.banding = defaultBanding()
+}
 </script>
 
 <template>
@@ -31,6 +44,9 @@ function finish(message: string) {
         <label class="field"><span>记录分组</span><input v-model="item.group" /></label>
         <div class="form-grid compact"><FieldInput v-for="field in fields" :key="field.key" :field="field"
           :value="item.values[field.key] ?? ''" @change="item.values[field.key] = $event" /></div>
+        <BandingEditor v-if="item.banding" :spec="item.banding"
+          :width="Number(item.values.width) || 0" :height="Number(item.values.height) || 0" />
+        <AppButton v-else class="banding-add" @click="addBanding">添加封边边别与厚度设置</AppButton>
         <label class="field"><span>备注</span><textarea v-model="item.note" rows="2" /></label>
         <p v-if="error" class="feedback" role="alert">{{ error }}</p>
         <div class="actions action-row"><AppButton primary type="submit">保存记录</AppButton>
